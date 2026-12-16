@@ -48,6 +48,9 @@ class MyGUI:
         self.is_update_monitor = 0
         self.monitor_is_alive = 0
 
+        self.downloading_window = None
+        self.downloading_label = None
+
         self.downloading_window_status = 0
         self.network_error = 0
 
@@ -459,6 +462,8 @@ class MyGUI:
         return self._tabCtrl.index(self._tabCtrl.select())
 
     def create_downloading_firmware_window(self):
+        if self.downloading_window is not None:
+            return
         if self.downloading_window_status == 1:
             pass
         screenWidth = self._main_window.winfo_screenwidth()
@@ -486,7 +491,11 @@ class MyGUI:
         self.downloading_label.config(text=str)
 
     def destroy_downloading_firmware_window(self):
-        self.downloading_window.destroy()
+        if self.downloading_window is not None:
+            self.downloading_window.destroy()
+            self.downloading_window = None
+
+        self.downloading_window_status = 0
         self.notebook_enable()
         self._main_window.focus_force()
 

@@ -20,24 +20,41 @@ from program_radio import my_radio
 class windows_driver(object):
     def __init__(self):
         self.dll = None
-        self.dll_name = "resource\\driver\\CH341DLL.DLL"
         self.iIndex = 0
         self.is_open = False
 
+        if getattr(sys, 'frozen', False):
+            base_path = sys._MEIPASS
+        else:
+            base_path = os.path.dirname(os.path.abspath(__file__))
+
+        driver_path = os.path.join(base_path, "resource", "driver")
+
+        # Select DLL according to Python architecture
+        if ctypes.sizeof(ctypes.c_void_p) == 8:
+            dll_filename = "CH341DLLA64.DLL"
+        else:
+            dll_filename = "CH341DLL.DLL"
+
+        self.dll_name = os.path.join(driver_path, dll_filename)
+
     def load(self):
         try:
+            print(f"Loading CH341 DLL: {self.dll_name}")
             self.dll = ctypes.WinDLL(self.dll_name)
-        except:
-            command = "resource\\driver\\SETUP.EXE \\S"
-            print("Need to install ch341 driver")
-            print("Installing ...")
-            subprocess.run(command, shell=True, capture_output=True, text=True)
-            print("done")
-            time.sleep(1)
-            try:
-                self.dll = ctypes.WinDLL(self.dll_name)
-            except Exception as e:
-                print(f"Error when loading CH341 driver: {e}")
+            print("CH341 DLL loaded successfully")
+
+        except OSError as e:
+            print(f"Error loading CH341 DLL: {e}")
+            print(f"Windows error code: {e.winerror}")
+
+            # Install driver only if necessary.
+            # A DLL architecture mismatch cannot be fixed by reinstalling.
+            if not os.path.exists(self.dll_name):
+                print("CH341 DLL not found!")
+                return
+
+            print("CH341 DLL exists but could not be loaded.")
 
     def open_device(self):
         if self.is_open:
